@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Three in Row</title>
+    <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@700;900&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            height: 100%;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            background: linear-gradient(135deg, #b85300 0%, #ff9800 100%);
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            min-height: 100vh;
+            min-width: 100vw;
+            overflow: hidden;
+        }
+        .game-wrapper {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .game-container {
+            text-align: center;
+            background: rgba(55, 30, 0, 0.23);
+            border-radius: 20px;
+            padding: 24px 18px 20px 18px;
+            box-shadow: 0 10px 30px rgba(60, 22, 0, 0.22);
+            border: 2.5px solid #ffc371;
+            max-width: 670px;
+            width: 98vw;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 {
+            font-family: 'Exo 2', 'Montserrat', sans-serif;
+            color: #fff3e0;
+            margin-bottom: 16px;
+            font-size: 2.5em;
+            letter-spacing: 2.5px;
+            font-weight: 900;
+            text-shadow: 2px 2px 12px #ff980075, 1px 1px 0 #493100;
+        }
+        .score-info {
+            color: #2196f3;
+            font-size: 1.14em;
+            margin-bottom: 13px;
+            display: flex;
+            justify-content: space-between;
+            width: 460px;
+            font-family: 'Montserrat', sans-serif;
+        }
+        .score-info div {
+            background: rgba(255,255,255,0.13);
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: #fff3e0;
+            border: 1.2px solid #931378;
+        }
+        .combo-message {
+            color: #931378;
+            font-size: 1.15em;
+            margin-top: 9px;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-shadow: 1px 1px 10px #ffc371d7;
+            min-height: 25px;
+            font-family: 'Exo 2', 'Montserrat', sans-serif;
+        }
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 46px);
+            grid-template-rows: repeat(8, 46px);
+            gap: 3px;
+            background: rgba(140, 67, 170, 0.20);
+            padding: 13px;
+            border-radius: 16px;
+            margin: 0 auto 14px auto;
+            box-shadow: 0 0 34px 0 #93137828;
+        }
+        .cell {
+            width: 46px;
+            height: 46px;
+            background: linear-gradient(135deg, #820ac7 35%, #0097a7 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: box-shadow 0.23s, background 0.23s, transform 0.22s;
+            border: 3px solid transparent;
+            position: relative;
+            box-shadow: 0 1px 8px #821ba7a0, 0 0px 4px #fffde730;
+        }
+        .cell.selected {
+            border: 3px solid #22e4fc;
+            box-shadow: 0 0 15px #03a9f4a3, 0 0 11px 2px #00cdfc77;
+            transform: scale(1.08);
+        }
+        .cell:hover {
+            box-shadow: 0 0 18px #91e4fdba, 0 0 15px #9313786b;
+            background: linear-gradient(135deg, #9c27b0 40%, #00bcd4 100%);
+            transform: scale(1.04);
+        }
+        .cell img {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            transition: transform 0.16s;
+            z-index: 1;
+            box-shadow: 0 3px 12px #ff98007f;
+        }
+        .cell:hover img {
+            transform: scale(1.10);
+        }
+        .cell.match-anim {
+            animation: matchFlash 0.5s ease-out;
+            z-index: 2;
+        }
+        @keyframes matchFlash {
+            0% {box-shadow: 0 0 0px 0px #ffc371, 0 0 0px 0px #ff9800, 0 0 0 0 #0ff;}
+            40% {box-shadow: 0 0 18px 11px #fffde7,0 0 38px 13px #ffa726,0 0 14px 8px #03a9f4;}
+            100% {opacity: 0;}
+        }
+        .controls {
+            margin-top: 0;
+            display: flex;
+            justify-content: center;
+        }
+        button {
+            background: linear-gradient(45deg,#931378,#ff9800);
+            border: none;
+            color: #fff3e0;
+            padding: 10px 24px;
+            font-size: 19px;
+            font-family: 'Exo 2', 'Montserrat', sans-serif;
+            border-radius: 26px;
+            cursor: pointer;
+            margin: 0 8px;
+            transition: all 0.22s;
+            font-weight: 700;
+            box-shadow: 0 2px 7px #93137844, 0 0px 6px #ff980044;
+            letter-spacing: 1px;
+        }
+        button:hover {
+            transform: translateY(-1px) scale(1.06);
+            background: linear-gradient(45deg,#ff9800,#931378);
+            box-shadow: 0 9px 30px #ff980053;
+            color: #00cdfc;
+        }
+        /* Modal Win */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(20,10,5,0.77);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 99;
+        }
+        .modal-box {
+            background: linear-gradient(135deg, #ff9800 80%, #ffc371 100%);
+            border-radius: 30px;
+            box-shadow: 0 6px 64px #93137888,0 2px 18px #fffde7a3;
+            padding: 36px 38px 30px 38px;
+            text-align: center;
+            max-width: 370px;
+        }
+        .modal-title {
+            font-family: 'Exo 2', 'Montserrat', sans-serif;
+            color: #931378;
+            font-weight: 900;
+            font-size: 2.3em;
+            margin-bottom: 8px;
+            text-shadow: 2px 2px 22px #fff, 1px 1px 0 #ff7043;
+        }
+        .modal-score {
+            font-size: 1.2em;
+            color: #fff3e0;
+            margin-bottom: 20px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: bold;
+        }
+        .modal-btn {
+            background: linear-gradient(45deg,#931378,#ff9800);
+            color: #fff3e0;
+            border: none;
+            border-radius: 22px;
+            font-family: 'Exo 2', 'Montserrat', sans-serif;
+            font-size: 1.15em;
+            padding: 12px 34px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 2px 14px #93137844, 0 0px 6px #ff980044;
+            margin-top: 12px;
+            transition: background 0.21s;
+        }
+        .modal-btn:hover {
+            background: linear-gradient(45deg,#ff9800,#931378);
+            color: #00cdfc;
+        }
+       
+        @media (max-height: 800px) {
+            .game-container { padding: 15px 5px 10px 5px; }
+            .modal-box { padding: 20px 12px 14px 12px;}
+            .score-info { width: 320px;} 
+            .game-board { padding: 6px;}
+        }
+        @media (max-width: 650px) {
+            .game-board {
+                grid-template-columns: repeat(8, 32px);
+                grid-template-rows: repeat(8, 32px);
+            }
+            .cell { width: 32px; height: 32px; }
+            .cell img { width: 26px; height: 26px;}
+            .score-info { width: 240px; font-size: 0.9em;}
+        }
+    </style>
+</head>
+<body>
+<div class="game-wrapper">
+    <div class="game-container">
+        <h1>Three in Row</h1>
+        <div class="score-info">
+            <div>Score: <span id="score">0</span></div>
+            <div>Moves: <span id="moves">30</span></div>
+            <div>Goal: <span id="target">1000</span></div>
+        </div>
+        <div class="combo-message" id="comboMessage"></div>
+        <div class="game-board" id="gameBoard"></div>
+        <div class="controls">
+            <button onclick="newGame()">New Game</button>
+            <button onclick="showHint()">Hint</button>
+        </div>
+    </div>
+    <!-- Win Modal -->
+    <div id="winModal" style="display:none">
+        <div class="modal-overlay">
+            <div class="modal-box">
+                <div class="modal-title">You Win!</div>
+                <div class="modal-score">Score: <span id="finalScore"></span></div>
+                <button class="modal-btn" onclick="restartGame()">Restart</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    let board = [];
+    let selectedCell = null;
+    let score = 0;
+    let moves = 30;
+    let target = 1000;
+    const boardSize = 8;
+    const gemTypes = 5;
+    let gameActive = true;
+
+    function getGemColor(type) {
+        const colors = ['#29B6F6', '#ffc107', '#8BC34A', '#00bcd4', '#FF7043'];
+        return colors[type - 1];
+    }
+
+    function initializeBoard() {
+        board = [];
+        for (let i = 0; i < boardSize; i++) {
+            board[i] = [];
+            for (let j = 0; j < boardSize; j++) {
+                do {
+                    board[i][j] = Math.floor(Math.random() * gemTypes) + 1;
+                } while (checkInitialMatches(i, j));
+            }
+        }
+    }
+
+    function checkInitialMatches(row, col) {
+        const current = board[row][col];
+        if (col >= 2 && board[row][col-1] === current && board[row][col-2] === current) {
+            return true;
+        }
+        if (row >= 2 && board[row-1][col] === current && board[row-2][col] === current) {
+            return true;
+        }
+        return false;
+    }
+
+    function renderBoard(matchCells = []) {
+        const gameBoard = document.getElementById('gameBoard');
+        gameBoard.innerHTML = '';
+        for (let i = 0; i < boardSize; i++) {
+            for (let j = 0; j < boardSize; j++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.row = i;
+                cell.dataset.col = j;
+
+                const img = document.createElement('img');
+                img.src = `${board[i][j]}.png`;
+                img.onerror = function() {
+                    this.src = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='38' height='38'><rect width='38' height='38' rx='7' fill='${getGemColor(board[i][j])}'/></svg>`;
+                };
+
+                cell.appendChild(img);
+                cell.onclick = () => selectCell(i, j);
+
+                if (matchCells.some(c => c.row === i && c.col === j)) {
+                    cell.classList.add('match-anim');
+                }
+
+                gameBoard.appendChild(cell);
+            }
+        }
+    }
+
+    function selectCell(row, col) {
+        if (!gameActive || moves <= 0) return;
+        const clickedCell = document.querySelector(`[data-row="${row}"][data-col="${col}"]`);
+        if (selectedCell === null) {
+            selectedCell = {row, col};
+            clickedCell.classList.add('selected');
+        } else {
+            document.querySelector('.selected')?.classList.remove('selected');
+            if (selectedCell.row === row && selectedCell.col === col) {
+                selectedCell = null;
+                return;
+            }
+            if (isAdjacent(selectedCell.row, selectedCell.col, row, col)) {
+                swapGems(selectedCell.row, selectedCell.col, row, col);
+                selectedCell = null;
+            } else {
+                selectedCell = {row, col};
+                clickedCell.classList.add('selected');
+            }
+        }
+    }
+
+    function isAdjacent(row1, col1, row2, col2) {
+        return (Math.abs(row1 - row2) === 1 && col1 === col2) || (Math.abs(col1 - col2) === 1 && row1 === row2);
+    }
+
+    function swapGems(row1, col1, row2, col2) {
+        const temp = board[row1][col1];
+        board[row1][col1] = board[row2][col2];
+        board[row2][col2] = temp;
+        const matches1 = findMatches();
+        if (matches1.length > 0) {
+            moves--;
+            updateScore();
+            processMatches();
+        } else {
+            board[row1][col1] = board[row2][col2];
+            board[row2][col2] = temp;
+        }
+        renderBoard();
+        checkGameEnd();
+    }
+
+    function findMatches() {
+        let matches = [];
+        // Horizontal
+        for (let i = 0; i < boardSize; i++) {
+            let count = 1;
+            for (let j = 1; j < boardSize; j++) {
+                if (board[i][j] === board[i][j-1]) {
+                    count++;
+                } else {
+                    if (count >= 3) {
+                        for (let k = j - count; k < j; k++) {
+                            matches.push({row: i, col: k});
+                        }
+                    }
+                    count = 1;
+                }
+            }
+            if (count >= 3) {
+                for (let k = boardSize - count; k < boardSize; k++) {
+                    matches.push({row: i, col: k});
+                }
+            }
+        }
+        // Vertical
+        for (let j = 0; j < boardSize; j++) {
+            let count = 1;
+            for (let i = 1; i < boardSize; i++) {
+                if (board[i][j] === board[i-1][j]) {
+                    count++;
+                } else {
+                    if (count >= 3) {
+                        for (let k = i - count; k < i; k++) {
+                            matches.push({row: k, col: j});
+                        }
+                    }
+                    count = 1;
+                }
+            }
+            if (count >= 3) {
+                for (let k = boardSize - count; k < boardSize; k++) {
+                    matches.push({row: k, col: j});
+                }
+            }
+        }
+        return matches;
+    }
+
+    function processMatches() {
+        let matches = findMatches();
+        let totalMatches = 0;
+        if (matches.length > 0) {
+            renderBoard(matches);
+            setTimeout(() => {
+                matches.forEach(match => {
+                    board[match.row][match.col] = 0;
+                });
+                const matchPoints = matches.length * 10;
+                score += matchPoints;
+                totalMatches += matches.length;
+                if (matches.length >= 4) {
+                    showComboMessage(matches.length >= 5 ? "SUPER COMBO!" : "COMBO!");
+                }
+                dropGems();
+                fillEmptySpaces();
+                processMatches();
+            }, 440);
+        } else {
+            updateScore();
+            renderBoard();
+        }
+    }
+
+    function dropGems() {
+        for (let j = 0; j < boardSize; j++) {
+            for (let i = boardSize - 1; i >= 0; i--) {
+                if (board[i][j] === 0) {
+                    for (let k = i - 1; k >= 0; k--) {
+                        if (board[k][j] !== 0) {
+                            board[i][j] = board[k][j];
+                            board[k][j] = 0;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    function fillEmptySpaces() {
+        for (let j = 0; j < boardSize; j++) {
+            for (let i = 0; i < boardSize; i++) {
+                if (board[i][j] === 0) {
+                    board[i][j] = Math.floor(Math.random() * gemTypes) + 1;
+                }
+            }
+        }
+    }
+
+    function showComboMessage(message) {
+        const comboElement = document.getElementById('comboMessage');
+        comboElement.textContent = message;
+        setTimeout(() => {
+            comboElement.textContent = '';
+        }, 1400);
+    }
+
+    function updateScore() {
+        document.getElementById('score').textContent = score;
+        document.getElementById('moves').textContent = moves;
+    }
+
+    function checkGameEnd() {
+        if (!gameActive) return;
+        if (score >= target) {
+            // Show Win Modal
+            const winModal = document.getElementById('winModal');
+            document.getElementById('finalScore').textContent = score;
+            winModal.style.display = 'block';
+            gameActive = false;
+        } else if (moves <= 0) {
+            setTimeout(() => {
+                if (score >= target) {
+                    // Win modal
+                    const winModal = document.getElementById('winModal');
+                    document.getElementById('finalScore').textContent = score;
+                    winModal.style.display = 'block';
+                } else {
+                    alert(`Game Over! Score: ${score} of ${target}`);
+                }
+                gameActive = false;
+            }, 220);
+        }
+    }
+
+    function newGame() {
+        score = 0;
+        moves = 30;
+        selectedCell = null;
+        gameActive = true;
+        initializeBoard();
+        renderBoard();
+        updateScore();
+        document.getElementById('comboMessage').textContent = '';
+        document.getElementById('winModal').style.display = 'none';
+    }
+
+    function restartGame() {
+        newGame();
+    }
+
+    function showHint() {
+        if (!gameActive) return;
+        const randomRow = Math.floor(Math.random() * boardSize);
+        const randomCol = Math.floor(Math.random() * boardSize);
+        const cell = document.querySelector(`[data-row="${randomRow}"][data-col="${randomCol}"]`);
+        if (cell) {
+            cell.style.animation = 'pulse 1.1s ease-in-out 3';
+            setTimeout(() => {
+                cell.style.animation = '';
+            }, 3300);
+        }
+    }
+
+    // Initial game setup
+    newGame();
+</script>
+</body>
+</html>
+
